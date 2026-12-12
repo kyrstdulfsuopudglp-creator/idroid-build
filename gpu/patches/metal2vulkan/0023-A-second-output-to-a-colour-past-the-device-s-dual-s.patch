@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: vasa <vasa@example.com>
+Date: Sat, 12 Dec 2026 15:36:34 +0000
+Subject: [PATCH] A second output to a colour past the device's dual-source
+ limit is stored nowhere.
+
+---
+ crates/metal2vulkan/src/lower/stage_io/plan.rs | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/crates/metal2vulkan/src/lower/stage_io/plan.rs b/crates/metal2vulkan/src/lower/stage_io/plan.rs
+index 48c4aa5fc5af50dc65d117b297201b7ea58bc69a..27106df0e7196eb055df41345bab8589cc24b1fd 100644
+--- a/crates/metal2vulkan/src/lower/stage_io/plan.rs
++++ b/crates/metal2vulkan/src/lower/stage_io/plan.rs
+@@ -2275,6 +2275,13 @@ pub fn entry(cx: &mut SelectCx<'_>) -> Result<(), Error> {
+             if cx.stage == Stage::Fragment && cx.inputs.word_colors.contains_key(&color) {
+                 continue;
+             }
++            // EXPERIMENT (RADV): a color at or past the device's dual-source limit has no second
++            // output to store; where its blend reads none, Metal ignores the output as well.
++            if cx.stage == Stage::Fragment
++                && color >= cx.profile.fields().limits.max_fragment_dual_src_attachments
++            {
++                continue;
++            }
+         }
+         // On a device without `multiViewport` a draw has one viewport, so the index selects
+         // viewport 0 whatever it is: no `ViewportIndex` is stored, and the raw varying holds the
